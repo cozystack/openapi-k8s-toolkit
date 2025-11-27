@@ -323,6 +323,44 @@ export const BlackholeForm: FC<TBlackholeFormCreateProps> = ({
     return normalizeValuesForQuotasToNumber(prefillValuesSchema, staticProperties)
   }, [prefillValuesSchema, staticProperties])
 
+  /**
+   * Initialize empty arrays for array-type fields in the schema that are missing from initial values.
+   * This ensures that array fields are visible in the form even when they are empty.
+   * Also handles the case where schema incorrectly has type: "object" with items (should be type: "array").
+   */
+  const initializeEmptyArrays = useCallback(
+    (values: Record<string, any>, schemaProps: OpenAPIV2.SchemaObject['properties'], path: (string | number)[] = []) => {
+      if (!schemaProps) return values
+
+      Object.keys(schemaProps).forEach(key => {
+        const schemaProp = schemaProps[key]
+        const currentPath = [...path, key]
+        const currentValue = _.get(values, currentPath)
+
+        // Check if this is an array field (either type: "array" or incorrectly typed as "object" with items)
+        const isArrayField =
+          schemaProp.type === 'array' ||
+          (schemaProp.type === 'object' && schemaProp.items && !schemaProp.properties)
+
+        if (isArrayField) {
+          // If the field is missing or undefined, initialize it as an empty array
+          // This ensures empty arrays are visible in edit mode
+          if (currentValue === undefined || currentValue === null) {
+            _.set(values, currentPath, [])
+          }
+        }
+
+        // Recursively process nested objects (but skip if it's actually an array field)
+        if (schemaProp.type === 'object' && schemaProp.properties && !isArrayField) {
+          initializeEmptyArrays(values, schemaProp.properties, currentPath)
+        }
+      })
+
+      return values
+    },
+    [],
+  )
+
   const initialValues = useMemo(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allValues: Record<string, any> = {}
@@ -347,14 +385,18 @@ export const BlackholeForm: FC<TBlackholeFormCreateProps> = ({
     }
 
     if (normalizedPrefill) {
-      Object.entries(normalizedPrefill).forEach(([flatKey, v]) => {
-        _.set(allValues, flatKey.split('.'), v)
-      })
+      // Deep merge normalizedPrefill into allValues to preserve nested structures and arrays
+      // Using deep merge ensures arrays at any nesting level are properly initialized
+      _.merge(allValues, normalizedPrefill)
     }
+
+    // Initialize empty arrays for array-type fields that are missing
+    // This ensures array fields are visible in edit mode even when empty
+    initializeEmptyArrays(allValues, staticProperties)
 
     const sorted = Object.fromEntries(Object.entries(allValues).sort(([a], [b]) => a.localeCompare(b)))
     return sorted
-  }, [formsPrefills, prefillValueNamespaceOnly, isCreate, apiGroupApiVersion, kindName, normalizedPrefill])
+  }, [formsPrefills, prefillValueNamespaceOnly, isCreate, apiGroupApiVersion, kindName, normalizedPrefill, staticProperties, initializeEmptyArrays])
 
   // --- Feature: wild card prefills ---
   // Build wildcard-based prefill templates from both formsPrefills and normalizedPrefill

@@ -876,9 +876,22 @@ export const getObjectFormItemsDraft = ({
             removeField,
           })
         }
-        if (properties[el].type === 'array') {
+        // Handle array type fields
+        // Also handle incorrectly typed fields (type: "object" with items but no properties)
+        // This handles cases like sshKeys: { type: "object", items: { type: "string" } }
+        const isArrayField =
+          properties[el].type === 'array' ||
+          (properties[el].type === 'object' && properties[el].items && !properties[el].properties)
+
+        if (isArrayField) {
+          // Create a schema object with type: "array" for proper rendering
+          const arraySchema = {
+            ...properties[el],
+            type: 'array' as const,
+            items: properties[el].items || (properties[el].type === 'array' ? properties[el].items : undefined),
+          }
           return getArrayFormItemFromSwagger({
-            schema: properties[el],
+            schema: arraySchema as OpenAPIV2.SchemaObject,
             name: Array.isArray(name) ? [...name, String(el)] : [name, String(el)],
             arrKey,
             arrName: Array.isArray(arrName) ? [...arrName, String(el)] : undefined,

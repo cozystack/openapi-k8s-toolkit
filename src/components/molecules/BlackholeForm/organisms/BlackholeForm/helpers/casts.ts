@@ -216,6 +216,11 @@ export const materializeAdditionalFromValues = (
       // Mark arrays with content for expansion
       if (arr.length) toExpand.push([...path])
 
+      // Mark empty arrays for persistence so they remain visible in the form
+      if (arr.length === 0) {
+        toPersist.push([...path])
+      }
+
       arr.forEach((itemVal, idx) => {
         // Ensure array properties are properly initialized
         if ((schemaNode as any).properties) {
