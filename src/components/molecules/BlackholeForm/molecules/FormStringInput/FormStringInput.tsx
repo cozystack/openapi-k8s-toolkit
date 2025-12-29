@@ -3,6 +3,7 @@ import React, { FC, useState, useEffect } from 'react'
 import { Flex, Input, Typography, Tooltip, Button, Form } from 'antd'
 import { getStringByName } from 'utils/getStringByName'
 import { isMultilineString } from 'utils/isMultilineString'
+import { buildValidationRules } from 'utils/buildValidationRules'
 import { TFormName, TPersistedControls } from 'localTypes/form'
 import { MinusIcon, feedbackIcons } from 'components/atoms'
 import { PersistedCheckbox, HiddenContainer, ResetedFormItem, CustomSizeTitle } from '../../atoms'
@@ -20,6 +21,10 @@ type TFormStringInputProps = {
   removeField: ({ path }: { path: TFormName }) => void
   persistedControls: TPersistedControls
   onRemoveByMinus?: () => void
+  // OpenAPI validation constraints
+  pattern?: string
+  maxLength?: number
+  minLength?: number
 }
 
 export const FormStringInput: FC<TFormStringInputProps> = ({
@@ -34,6 +39,9 @@ export const FormStringInput: FC<TFormStringInputProps> = ({
   removeField,
   persistedControls,
   onRemoveByMinus,
+  pattern,
+  maxLength,
+  minLength,
 }) => {
   const designNewLayout = useDesignNewLayout()
   const [isMultiline, setIsMultiline] = useState(false)
@@ -92,7 +100,14 @@ export const FormStringInput: FC<TFormStringInputProps> = ({
       <ResetedFormItem
         key={arrKey !== undefined ? arrKey : Array.isArray(name) ? name.slice(-1)[0] : name}
         name={arrName || fixedName}
-        rules={[{ required: forceNonRequired === false && required?.includes(getStringByName(name)) }]}
+        rules={buildValidationRules({
+          fieldName: getStringByName(name),
+          required,
+          forceNonRequired,
+          pattern,
+          maxLength,
+          minLength,
+        })}
         validateTrigger="onBlur"
         hasFeedback={designNewLayout ? { icons: feedbackIcons } : true}
       >
