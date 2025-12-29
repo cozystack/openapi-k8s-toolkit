@@ -64,15 +64,37 @@ describe('buildValidationRules', () => {
       expect(findRuleWith(rules, 'pattern')).toBeUndefined()
     })
 
-    it('should include message for pattern rule', () => {
+    it('should include default message for pattern rule', () => {
       const rules = buildValidationRules({
         fieldName: 'name',
         pattern: '^[a-z]+$',
       }) as RuleObject[]
 
       const patternRule = findRuleWith(rules, 'pattern')
-      expect(patternRule?.message).toBeDefined()
-      expect(typeof patternRule?.message).toBe('string')
+      expect(patternRule?.message).toBe('Value does not match the required format')
+    })
+
+    it('should use custom patternMessage when provided', () => {
+      const rules = buildValidationRules({
+        fieldName: 'name',
+        pattern: '^[a-z]+$',
+        patternMessage: 'Must be lowercase letters only',
+      }) as RuleObject[]
+
+      const patternRule = findRuleWith(rules, 'pattern')
+      expect(patternRule?.message).toBe('Must be lowercase letters only')
+    })
+
+    it('should skip pattern rule for invalid regex', () => {
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation()
+      const rules = buildValidationRules({
+        fieldName: 'name',
+        pattern: '[invalid(',
+      }) as RuleObject[]
+
+      expect(findRuleWith(rules, 'pattern')).toBeUndefined()
+      expect(consoleSpy).toHaveBeenCalled()
+      consoleSpy.mockRestore()
     })
   })
 
@@ -125,6 +147,16 @@ describe('buildValidationRules', () => {
       }) as RuleObject[]
 
       expect(findRuleWith(rules, 'min')).toBeUndefined()
+    })
+
+    it('should include message with length for min rule', () => {
+      const rules = buildValidationRules({
+        fieldName: 'name',
+        minLength: 3,
+      }) as RuleObject[]
+
+      const minRule = findRuleWith(rules, 'min')
+      expect(minRule?.message).toContain('3')
     })
   })
 

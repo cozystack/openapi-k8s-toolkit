@@ -5,6 +5,7 @@ export type BuildValidationRulesOptions = {
   required?: string[]
   forceNonRequired?: boolean
   pattern?: string
+  patternMessage?: string
   maxLength?: number
   minLength?: number
 }
@@ -20,6 +21,7 @@ export const buildValidationRules = ({
   required,
   forceNonRequired,
   pattern,
+  patternMessage,
   maxLength,
   minLength,
 }: BuildValidationRulesOptions): Rule[] => {
@@ -33,12 +35,17 @@ export const buildValidationRules = ({
     })
   }
 
-  // Pattern rule (DNS-1035, etc.)
+  // Pattern rule
   if (pattern) {
-    rules.push({
-      pattern: new RegExp(pattern),
-      message: 'Must start with a letter, contain only lowercase letters, numbers, and hyphens',
-    })
+    try {
+      rules.push({
+        pattern: new RegExp(pattern),
+        message: patternMessage || 'Value does not match the required format',
+      })
+    } catch {
+      // Invalid regex pattern - skip validation rule
+      console.warn(`Invalid regex pattern: ${pattern}`)
+    }
   }
 
   // MaxLength rule
